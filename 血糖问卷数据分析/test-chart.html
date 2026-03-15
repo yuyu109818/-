@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chart.js测试</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 400px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Chart.js测试</h1>
+    <div class="chart-container">
+        <canvas id="testChart"></canvas>
+    </div>
+    <script>
+        window.onload = function() {
+            const ctx = document.getElementById('testChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['18岁以下', '18-30岁', '31-45岁', '45-60岁', '60岁以上'],
+                    datasets: [{
+                        data: [2, 60, 25, 26, 2],
+                        backgroundColor: [
+                            'rgba(22, 93, 255, 0.8)',
+                            'rgba(54, 203, 203, 0.8)',
+                            'rgba(255, 125, 0, 0.8)',
+                            'rgba(153, 102, 255, 0.8)',
+                            'rgba(255, 99, 132, 0.8)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        };
+    </script>
+</body>
+</html>

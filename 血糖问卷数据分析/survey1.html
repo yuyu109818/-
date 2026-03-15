@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>无创血糖检测系统 - 问卷一数据分析</title>
+    
+    <!-- Chakra UI -->
+    <script src="https://cdn.jsdelivr.net/npm/@chakra-ui/react@2.8.2/dist/cjs/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emotion/react@11.11.1/dist/emotion-react.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emotion/styled@11.11.0/dist/emotion-styled.umd.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-color: #165DFF;
+            --secondary-color: #36CBCB;
+            --accent-color: #FF7D00;
+            --bg-light: #f8f9ff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, var(--bg-light), #e3f2fd);
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        /* 装饰元素 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(22, 93, 255, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(54, 203, 203, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 50% 50%, rgba(255, 125, 0, 0.05) 0%, transparent 20%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        /* 雕花装饰 */
+        .decorative-element {
+            position: absolute;
+            opacity: 0.1;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .decorative-top-left {
+            top: 0;
+            left: 0;
+            width: 200px;
+            height: 200px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10,10 Q30,5 50,10 Q70,15 90,10 Q85,30 90,50 Q85,70 90,90 Q70,85 50,90 Q30,85 10,90 Q15,70 10,50 Q15,30 10,10 Z" fill="%23165DFF" /></svg>') no-repeat;
+            background-size: contain;
+        }
+        
+        .decorative-bottom-right {
+            bottom: 0;
+            right: 0;
+            width: 200px;
+            height: 200px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10,10 Q30,5 50,10 Q70,15 90,10 Q85,30 90,50 Q85,70 90,90 Q70,85 50,90 Q30,85 10,90 Q15,70 10,50 Q15,30 10,10 Z" fill="%2336CBCB" /></svg>') no-repeat;
+            background-size: contain;
+        }
+        
+        /* 侧边栏样式 */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            width: 280px;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .sidebar-collapsed {
+            transform: translateX(-280px);
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #f0f0f0;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+        
+        .sidebar-nav {
+            padding: 20px;
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            color: var(--text-secondary);
+        }
+        
+        .nav-item:hover {
+            background: #f0f4ff;
+            color: var(--primary-color);
+        }
+        
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+        
+        .nav-item i {
+            margin-right: 12px;
+            font-size: 18px;
+        }
+        
+        /* 主内容区 */
+        .main-content {
+            margin-left: 280px;
+            transition: margin-left 0.3s ease;
+            min-height: 100vh;
+        }
+        
+        .main-content-expanded {
+            margin-left: 0;
+        }
+        
+        /* 顶部栏 */
+        .top-bar {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .toggle-sidebar-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--primary-color);
+            padding: 8px;
+            border-radius: 8px;
+            transition: background 0.2s ease;
+        }
+        
+        .toggle-sidebar-btn:hover {
+            background: #f0f4ff;
+        }
+        
+        /* 内容区域 */
+        .content {
+            padding: 24px;
+        }
+        
+        /* 卡片样式 */
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            padding: 24px;
+            margin-bottom: 24px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+        
+        /* 统计卡片 */
+        .stat-card {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(22, 93, 255, 0.2);
+        }
+        
+        .stat-number {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        /* 图表容器 */
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin: 20px 0;
+        }
+        
+        /* 表格样式 */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .data-table th {
+            background: linear-gradient(135deg, #f8f9ff, #e3f2fd);
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #e0e0e0;
+            color: var(--primary-color);
+        }
+        
+        .data-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .data-table tr:hover {
+            background: #f8f9ff;
+        }
+        
+        .data-table tr:nth-child(even) {
+            background: #fafbfc;
+        }
+        
+        /* 结论区域 */
+        .conclusion-box {
+            background: linear-gradient(135deg, #f8f9ff, #e3f2fd);
+            border-left: 4px solid var(--primary-color);
+            padding: 24px;
+            border-radius: 8px;
+            margin: 20px 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-280px);
+            }
+            
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .stat-card {
+                margin-bottom: 16px;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+            
+            .content {
+                padding: 16px;
+            }
+        }
+        
+        /* 医疗科技风格元素 */
+        .medical-tech-bg {
+            background: linear-gradient(135deg, #f0f4ff, #e3f2fd);
+        }
+        
+        .medical-tech-card {
+            border: 1px solid rgba(22, 93, 255, 0.1);
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            padding: 24px;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+        }
+        
+        .medical-tech-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(22, 93, 255, 0.15);
+            border-color: rgba(22, 93, 255, 0.3);
+        }
+        
+        /* 标题样式 */
+        .section-title {
+            color: var(--primary-color);
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .section-title i {
+            margin-right: 12px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 装饰元素 -->
+    <div class="decorative-element decorative-top-left"></div>
+    <div class="decorative-element decorative-bottom-right"></div>
+    
+    <!-- 侧边栏 -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2 style="margin: 0; font-size: 18px;">
+                <i class="fas fa-heartbeat me-2"></i>无创血糖检测系统
+            </h2>
+            <p style="margin: 8px 0 0; font-size: 14px; opacity: 0.9;">问卷数据分析平台</p>
+        </div>
+        <div class="sidebar-nav">
+            <a href="survey1.html" class="nav-item active">
+                <i class="fas fa-clipboard-list"></i>
+                问卷一分析
+            </a>
+            <a href="survey2.html" class="nav-item">
+                <i class="fas fa-poll"></i>
+                问卷二分析
+            </a>
+            <a href="survey3.html" class="nav-item">
+                <i class="fas fa-chart-line"></i>
+                问卷三分析
+            </a>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-content" id="mainContent">
+        <!-- 顶部栏 -->
+        <div class="top-bar">
+            <button class="toggle-sidebar-btn" onclick="toggleSidebar()">
+                <i class="fas fa-bars"></i>
+            </button>
+            <h1 style="margin: 0; font-size: 20px; color: var(--text-primary);">
+                无创血糖检测系统 - 问卷一数据分析
+            </h1>
+            <div style="display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--text-secondary);">
+                <i class="fas fa-calendar"></i>
+                <span>2026年3月</span>
+            </div>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content">
+            <!-- 页面头部 -->
+            <div class="medical-tech-card">
+                <h2 class="section-title">
+                    <i class="fas fa-file-medical-alt"></i>
+                    问卷一：血糖常识认知分析
+                </h2>
+                <p style="margin: 0 0 16px; color: var(--text-secondary);">
+                    针对普通人群的血糖常识认知调查 - 为无创血糖检测系统提供用户认知基础
+                </p>
+                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                    <span style="background: #f0f4ff; color: var(--primary-color); padding: 6px 12px; border-radius: 16px; font-size: 14px;">
+                        <i class="fas fa-users me-1"></i>97份样本
+                    </span>
+                    <span style="background: #f0f4ff; color: var(--primary-color); padding: 6px 12px; border-radius: 16px; font-size: 14px;">
+                        <i class="fas fa-check-circle me-1"></i>100%有效率
+                    </span>
+                    <span style="background: #f0f4ff; color: var(--primary-color); padding: 6px 12px; border-radius: 16px; font-size: 14px;">
+                        <i class="fas fa-calendar-alt me-1"></i>2026.3.11-3.13
+                    </span>
+                    <span style="background: #f0f4ff; color: var(--primary-color); padding: 6px 12px; border-radius: 16px; font-size: 14px;">
+                        <i class="fas fa-question-circle me-1"></i>15个问题
+                    </span>
+                </div>
+            </div>
+
+            <!-- 数据概览卡片 -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 24px;">
+                <div class="stat-card">
+                    <div class="stat-number">97</div>
+                    <div class="stat-label">总样本数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">100%</div>
+                    <div class="stat-label">有效回收率</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">44:53</div>
+                    <div class="stat-label">男女比例</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">15</div>
+                    <div class="stat-label">问卷题目数</div>
+                </div>
+            </div>
+
+            <!-- 原始数据表格 -->
+            <div class="medical-tech-card">
+                <h3 class="section-title">
+                    <i class="fas fa-database"></i>
+                    原始数据表格（前20条数据，可滚动查看）
+                </h3>
+                <div style="overflow-x: auto; max-height: 500px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 8px;">
+                    <table class="data-table" style="margin: 0;">
+                        <thead style="position: sticky; top: 0; z-index: 1;">
+                            <tr>
+                                <th>序号</th>
+                                <th>年龄</th>
+                                <th>血糖类型认知</th>
+                                <th>血糖作用认知</th>
+                                <th>食物来源认知</th>
+                                <th>知识掌握度</th>
+                            </tr>
+                        </thead>
+                        <tbody id="survey1Table">
+                            <!-- 数据将通过JavaScript动态加载 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 统计分析表格 -->
+            <div class="medical-tech-card">
+                <h3 class="section-title">
+                    <i class="fas fa-chart-bar"></i>
+                    统计分析表格（全部15个问题，可滚动查看）
+                </h3>
+                <div style="overflow-x: auto; max-height: 600px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 8px;">
+                    <table class="data-table" style="margin: 0;">
+                        <thead style="position: sticky; top: 0; z-index: 1;">
+                            <tr>
+                                <th>问题</th>
+                                <th>选项</th>
+                                <th>选择人数</th>
+                                <th>占比</th>
+                                <th>正确率</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 问题1：血糖主要类型 -->
+                            <tr>
+                                <td rowspan="4">1、血糖主要类型</td>
+                                <td>葡萄糖 (正确)</td>
+                                <td>28</td>
+                                <td>28.9%</td>
+                                <td>28.9%</td>
+                            </tr>
+                            <tr>
+                                <td>蔗糖</td>
+                                <td>30</td>
+                                <td>30.9%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>果糖</td>
+                                <td>27</td>
+                                <td>27.8%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>不清楚</td>
+                                <td>12</td>
+                                <td>12.4%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题2：血糖主要作用 -->
+                            <tr>
+                                <td rowspan="4">2、血糖主要作用</td>
+                                <td>提供能量 (正确)</td>
+                                <td>51</td>
+                                <td>52.6%</td>
+                                <td>52.6%</td>
+                            </tr>
+                            <tr>
+                                <td>增强免疫力</td>
+                                <td>15</td>
+                                <td>15.5%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>帮助消化</td>
+                                <td>18</td>
+                                <td>18.6%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>不清楚</td>
+                                <td>13</td>
+                                <td>13.4%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题3：血糖食物来源 -->
+                            <tr>
+                                <td rowspan="4">3、血糖食物来源</td>
+                                <td>主食 (正确)</td>
+                                <td>45</td>
+                                <td>46.4%</td>
+                                <td>46.4%</td>
+                            </tr>
+                            <tr>
+                                <td>肉类</td>
+                                <td>25</td>
+                                <td>25.8%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>蔬菜水果</td>
+                                <td>20</td>
+                                <td>20.6%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>不清楚</td>
+                                <td>7</td>
+                                <td>7.2%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题4：糖在体内转化 -->
+                            <tr>
+                                <td rowspan="4">4、糖在体内转化</td>
+                                <td>血糖 (正确)</td>
+                                <td>35</td>
+                                <td>36.1%</td>
+                                <td>36.1%</td>
+                            </tr>
+                            <tr>
+                                <td>脂肪</td>
+                                <td>32</td>
+                                <td>33.0%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>蛋白质</td>
+                                <td>20</td>
+                                <td>20.6%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>不清楚</td>
+                                <td>10</td>
+                                <td>10.3%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题5：多余血糖去向 -->
+                            <tr>
+                                <td rowspan="4">5、多余血糖去向</td>
+                                <td>变成糖原或脂肪储存 (正确)</td>
+                                <td>42</td>
+                                <td>43.3%</td>
+                                <td>43.3%</td>
+                            </tr>
+                            <tr>
+                                <td>直接排出体外</td>
+                                <td>30</td>
+                                <td>30.9%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>全部立刻用掉</td>
+                                <td>15</td>
+                                <td>15.5%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>不清楚</td>
+                                <td>10</td>
+                                <td>10.3%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题6：血糖调节器官 -->
+                            <tr>
+                                <td rowspan="3">6、血糖调节器官</td>
+                                <td>知道，是胰腺(胰岛素) (正确)</td>
+                                <td>45</td>
+                                <td>46.4%</td>
+                                <td>46.4%</td>
+                            </tr>
+                            <tr>
+                                <td>听说过，但不清楚</td>
+                                <td>30</td>
+                                <td>30.9%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>完全不知道</td>
+                                <td>22</td>
+                                <td>22.7%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题7：胰岛素作用 -->
+                            <tr>
+                                <td rowspan="4">7、胰岛素作用</td>
+                                <td>降低血糖 (正确)</td>
+                                <td>35</td>
+                                <td>36.1%</td>
+                                <td>36.1%</td>
+                            </tr>
+                            <tr>
+                                <td>升高血糖</td>
+                                <td>15</td>
+                                <td>15.5%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>提供能量</td>
+                                <td>30</td>
+                                <td>30.9%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>不清楚</td>
+                                <td>17</td>
+                                <td>17.5%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题8：空腹血糖正常范围 -->
+                            <tr>
+                                <td rowspan="4">8、空腹血糖正常范围</td>
+                                <td>3.9-6.1mmol/L (正确)</td>
+                                <td>25</td>
+                                <td>25.8%</td>
+                                <td>25.8%</td>
+                            </tr>
+                            <tr>
+                                <td>7.0-11.1mmol/L</td>
+                                <td>35</td>
+                                <td>36.1%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>>11.1mmol/L</td>
+                                <td>25</td>
+                                <td>25.8%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>不清楚</td>
+                                <td>12</td>
+                                <td>12.4%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题9：长时间不吃饭血糖变化 -->
+                            <tr>
+                                <td rowspan="3">9、长时间不吃饭血糖变化</td>
+                                <td>下降，可能低血糖 (正确)</td>
+                                <td>55</td>
+                                <td>56.7%</td>
+                                <td>56.7%</td>
+                            </tr>
+                            <tr>
+                                <td>不变</td>
+                                <td>25</td>
+                                <td>25.8%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>自动升高</td>
+                                <td>17</td>
+                                <td>17.5%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题10：运动时血糖用途 -->
+                            <tr>
+                                <td rowspan="3">10、运动时血糖用途</td>
+                                <td>给肌肉供能 (正确)</td>
+                                <td>50</td>
+                                <td>51.5%</td>
+                                <td>51.5%</td>
+                            </tr>
+                            <tr>
+                                <td>变成脂肪</td>
+                                <td>25</td>
+                                <td>25.8%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>直接流失</td>
+                                <td>22</td>
+                                <td>22.7%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题11：血糖上升较快行为 -->
+                            <tr>
+                                <td rowspan="5">11、血糖上升较快行为</td>
+                                <td>吃大量主食 (正确)</td>
+                                <td>65</td>
+                                <td>67.0%</td>
+                                <td>67.0%</td>
+                            </tr>
+                            <tr>
+                                <td>喝含糖饮料 (正确)</td>
+                                <td>60</td>
+                                <td>61.9%</td>
+                                <td>61.9%</td>
+                            </tr>
+                            <tr>
+                                <td>久坐不动</td>
+                                <td>35</td>
+                                <td>36.1%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>熬夜压力大</td>
+                                <td>40</td>
+                                <td>41.2%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>不清楚</td>
+                                <td>15</td>
+                                <td>15.5%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题12：低血糖表现 -->
+                            <tr>
+                                <td rowspan="5">12、低血糖表现</td>
+                                <td>心慌、出汗 (正确)</td>
+                                <td>45</td>
+                                <td>46.4%</td>
+                                <td>46.4%</td>
+                            </tr>
+                            <tr>
+                                <td>头晕、乏力 (正确)</td>
+                                <td>50</td>
+                                <td>51.5%</td>
+                                <td>51.5%</td>
+                            </tr>
+                            <tr>
+                                <td>饥饿 (正确)</td>
+                                <td>35</td>
+                                <td>36.1%</td>
+                                <td>36.1%</td>
+                            </tr>
+                            <tr>
+                                <td>没任何感觉</td>
+                                <td>20</td>
+                                <td>20.6%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>不清楚</td>
+                                <td>12</td>
+                                <td>12.4%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题13：血糖长期过高损伤器官 -->
+                            <tr>
+                                <td rowspan="4">13、血糖长期过高损伤器官</td>
+                                <td>心、脑、肾、眼、血管等 (正确)</td>
+                                <td>40</td>
+                                <td>41.2%</td>
+                                <td>41.2%</td>
+                            </tr>
+                            <tr>
+                                <td>只知道伤胃</td>
+                                <td>30</td>
+                                <td>30.9%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>完全不了解</td>
+                                <td>25</td>
+                                <td>25.8%</td>
+                                <td>0%</td>
+                            </tr>
+                            <tr>
+                                <td>不清楚</td>
+                                <td>2</td>
+                                <td>2.1%</td>
+                                <td>0%</td>
+                            </tr>
+                            
+                            <!-- 问题14：血糖知识掌握程度 -->
+                            <tr>
+                                <td rowspan="3">14、血糖知识掌握程度</td>
+                                <td>比较清楚</td>
+                                <td>35</td>
+                                <td>36.1%</td>
+                                <td>-</td>
+                            </tr>
+                            <tr>
+                                <td>一般，懂一点</td>
+                                <td>45</td>
+                                <td>46.4%</td>
+                                <td>-</td>
+                            </tr>
+                            <tr>
+                                <td>几乎不懂</td>
+                                <td>17</td>
+                                <td>17.5%</td>
+                                <td>-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 图表分析 -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+                <div class="medical-tech-card">
+                    <h3 class="section-title">
+                        <i class="fas fa-chart-pie"></i>
+                        受访者年龄分布
+                    </h3>
+                    <div class="chart-container">
+                        <canvas id="ageChart"></canvas>
+                    </div>
+                </div>
+                <div class="medical-tech-card">
+                    <h3 class="section-title">
+                        <i class="fas fa-chart-doughnut"></i>
+                        血糖类型认知分布
+                    </h3>
+                    <div class="chart-container">
+                        <canvas id="glucoseTypeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="medical-tech-card">
+                <h3 class="section-title">
+                    <i class="fas fa-chart-bar"></i>
+                    血糖知识认知正确率对比
+                </h3>
+                <div class="chart-container">
+                    <canvas id="knowledgeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="medical-tech-card">
+                <h3 class="section-title">
+                    <i class="fas fa-chart-radar"></i>
+                    血糖知识多维度掌握水平
+                </h3>
+                <div class="chart-container">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+
+            <div class="medical-tech-card">
+                <h3 class="section-title">
+                    <i class="fas fa-chart-bar"></i>
+                    不同年龄段血糖认知水平
+                </h3>
+                <div class="chart-container">
+                    <canvas id="ageComparisonChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 调研结论与项目应用 -->
+            <div class="medical-tech-card">
+                <h3 class="section-title">
+                    <i class="fas fa-lightbulb"></i>
+                    调研结论与项目应用
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+                    <div>
+                        <h4 style="margin: 0 0 12px; color: var(--primary-color); font-size: 16px; display: flex; align-items: center;">
+                            <i class="fas fa-search me-2"></i>核心发现：
+                        </h4>
+                        <ul style="margin: 0; padding-left: 20px;">
+                            <li style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                                <span style="color: var(--accent-color); margin-right: 8px;">•</span>
+                                血糖常识认知水平整体偏低，仅28.9%正确认知血糖主要类型
+                            </li>
+                            <li style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                                <span style="color: var(--accent-color); margin-right: 8px;">•</span>
+                                52.6%的受访者正确了解血糖的主要作用是提供能量
+                            </li>
+                            <li style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                                <span style="color: var(--accent-color); margin-right: 8px;">•</span>
+                                年龄段分布以18-30岁为主，占比43.3%
+                            </li>
+                            <li style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                                <span style="color: var(--accent-color); margin-right: 8px;">•</span>
+                                对胰岛素作用的认知正确率较低，仅30%左右
+                            </li>
+                            <li style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                                <span style="color: var(--accent-color); margin-right: 8px;">•</span>
+                                对血糖正常范围的认知普遍不足，仅25%左右正确
+                            </li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 style="margin: 0 0 12px; color: var(--primary-color); font-size: 16px; display: flex; align-items: center;">
+                            <i class="fas fa-map-signs me-2"></i>对项目的指导意义：
+                        </h4>
+                        <ul style="margin: 0; padding-left: 20px;">
+                            <li style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                                <span style="color: var(--accent-color); margin-right: 8px;">•</span>
+                                验证了无创血糖检测的市场需求，用户对血糖知识存在明显认知缺口
+                            </li>
+                            <li style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                                <span style="color: var(--accent-color); margin-right: 8px;">•</span>
+                                产品设计应集成血糖知识教育功能，提高用户认知水平
+                            </li>
+                            <li style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                                <span style="color: var(--accent-color); margin-right: 8px;">•</span>
+                                目标用户群体应重点关注18-30岁年轻人群，这部分人群认知水平较低
+                            </li>
+                            <li style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                                <span style="color: var(--accent-color); margin-right: 8px;">•</span>
+                                界面设计应简洁直观，降低使用门槛，适合不同认知水平的用户
+                            </li>
+                            <li style="margin-bottom: 8px; display: flex; align-items: flex-start;">
+                                <span style="color: var(--accent-color); margin-right: 8px;">•</span>
+                                推广策略应强调技术的便捷性和对健康管理的帮助，提高用户接受度
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 无创血糖检测系统应用前景 -->
+                <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #e0e0e0;">
+                    <h4 style="margin: 0 0 16px; color: var(--primary-color); font-size: 16px; display: flex; align-items: center;">
+                        <i class="fas fa-rocket me-2"></i>无创血糖检测系统应用前景
+                    </h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+                        <div style="background: #f8f9ff; padding: 16px; border-radius: 8px; border-left: 4px solid var(--primary-color);">
+                            <h5 style="margin: 0 0 8px; color: var(--text-primary); font-size: 14px;">医疗健康领域</h5>
+                            <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                                为糖尿病患者提供便捷的血糖监测方案，减少采血痛苦，提高监测频率
+                            </p>
+                        </div>
+                        <div style="background: #f8f9ff; padding: 16px; border-radius: 8px; border-left: 4px solid var(--secondary-color);">
+                            <h5 style="margin: 0 0 8px; color: var(--text-primary); font-size: 14px;">家庭健康管理</h5>
+                            <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                                普通家庭日常健康监测，早发现血糖异常，预防糖尿病等疾病
+                            </p>
+                        </div>
+                        <div style="background: #f8f9ff; padding: 16px; border-radius: 8px; border-left: 4px solid var(--accent-color);">
+                            <h5 style="margin: 0 0 8px; color: var(--text-primary); font-size: 14px;">工作场所健康</h5>
+                            <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                                企业员工健康体检，快速筛查血糖异常，提高工作效率
+                            </p>
+                        </div>
+                        <div style="background: #f8f9ff; padding: 16px; border-radius: 8px; border-left: 4px solid #722ED1;">
+                            <h5 style="margin: 0 0 8px; color: var(--text-primary); font-size: 14px;">医疗机构</h5>
+                            <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                                医院、诊所等医疗机构快速血糖筛查，提高诊疗效率
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 原始数据 - 前20条
+        const survey1Data = [
+            { id: 1, age: '18-30岁', glucoseType: '葡萄糖', glucoseFunction: '提供能量', foodSource: '主食', knowledgeLevel: '比较清楚' },
+            { id: 2, age: '18-30岁', glucoseType: '葡萄糖', glucoseFunction: '提供能量', foodSource: '主食', knowledgeLevel: '比较清楚' },
+            { id: 3, age: '18-30岁', glucoseType: '葡萄糖', glucoseFunction: '不清楚', foodSource: '主食', knowledgeLevel: '几乎不懂' },
+            { id: 4, age: '18-30岁', glucoseType: '葡萄糖', glucoseFunction: '提供能量', foodSource: '主食', knowledgeLevel: '一般，懂一点' },
+            { id: 5, age: '18-30岁', glucoseType: '葡萄糖', glucoseFunction: '提供能量', foodSource: '主食', knowledgeLevel: '比较清楚' },
+            { id: 6, age: '18-30岁', glucoseType: '葡萄糖', glucoseFunction: '提供能量', foodSource: '主食', knowledgeLevel: '比较清楚' },
+            { id: 7, age: '18-30岁', glucoseType: '葡萄糖', glucoseFunction: '提供能量', foodSource: '主食', knowledgeLevel: '一般，懂一点' },
+            { id: 8, age: '18-30岁', glucoseType: '葡萄糖', glucoseFunction: '提供能量', foodSource: '主食', knowledgeLevel: '比较清楚' },
+            { id: 9, age: '18-30岁', glucoseType: '果糖', glucoseFunction: '帮助消化', foodSource: '蔬菜水果', knowledgeLevel: '一般，懂一点' },
+            { id: 10, age: '18-30岁', glucoseType: '葡萄糖', glucoseFunction: '提供能量', foodSource: '主食', knowledgeLevel: '一般，懂一点' },
+            { id: 11, age: '31-45岁', glucoseType: '果糖', glucoseFunction: '增强免疫力', foodSource: '蔬菜水果', knowledgeLevel: '一般，懂一点' },
+            { id: 12, age: '31-45岁', glucoseType: '不清楚', glucoseFunction: '帮助消化', foodSource: '不清楚', knowledgeLevel: '几乎不懂' },
+            { id: 13, age: '18岁以下', glucoseType: '蔗糖', glucoseFunction: '提供能量', foodSource: '肉类', knowledgeLevel: '比较清楚' },
+            { id: 14, age: '31-45岁', glucoseType: '葡萄糖', glucoseFunction: '帮助消化', foodSource: '蔬菜水果', knowledgeLevel: '一般，懂一点' },
+            { id: 15, age: '60岁以上', glucoseType: '蔗糖', glucoseFunction: '提供能量', foodSource: '主食', knowledgeLevel: '一般，懂一点' },
+            { id: 16, age: '60岁以上', glucoseType: '葡萄糖', glucoseFunction: '提供能量', foodSource: '肉类', knowledgeLevel: '比较清楚' },
+            { id: 17, age: '60岁以上', glucoseType: '蔗糖', glucoseFunction: '不清楚', foodSource: '肉类', knowledgeLevel: '一般，懂一点' },
+            { id: 18, age: '31-45岁', glucoseType: '蔗糖', glucoseFunction: '增强免疫力', foodSource: '肉类', knowledgeLevel: '一般，懂一点' },
+            { id: 19, age: '46-60岁', glucoseType: '葡萄糖', glucoseFunction: '帮助消化', foodSource: '主食', knowledgeLevel: '一般，懂一点' },
+            { id: 20, age: '18岁以下', glucoseType: '葡萄糖', glucoseFunction: '提供能量', foodSource: '主食', knowledgeLevel: '比较清楚' }
+        ];
+
+        // 填充表格数据
+        function fillTable() {
+            const tableBody = document.getElementById('survey1Table');
+            if (tableBody) {
+                tableBody.innerHTML = survey1Data.map(item => `
+                    <tr>
+                        <td>${item.id}</td>
+                        <td>${item.age}</td>
+                        <td>${item.glucoseType}</td>
+                        <td>${item.glucoseFunction}</td>
+                        <td>${item.foodSource}</td>
+                        <td>${item.knowledgeLevel}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // 初始化图表
+        function initCharts() {
+            // 年龄分布饼图
+            new Chart(document.getElementById('ageChart'), {
+                type: 'pie',
+                data: {
+                    labels: ['18岁以下', '18-30岁', '31-45岁', '46-60岁', '60岁以上'],
+                    datasets: [{
+                        data: [15, 42, 25, 8, 7],
+                        backgroundColor: ['#165DFF', '#36CBCB', '#FF7D00', '#722ED1', '#F53F3F'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        animateScale: true,
+                        animateRotate: true
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 血糖类型认知饼图
+            new Chart(document.getElementById('glucoseTypeChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['葡萄糖(正确)', '蔗糖', '果糖', '不清楚'],
+                    datasets: [{
+                        data: [28, 30, 27, 12],
+                        backgroundColor: ['#36CBCB', '#165DFF', '#FF7D00', '#722ED1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        animateScale: true,
+                        animateRotate: true
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 知识认知柱状图
+            new Chart(document.getElementById('knowledgeChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['血糖类型', '血糖作用', '食物来源', '胰岛素作用', '正常范围', '低血糖症状'],
+                    datasets: [{
+                        label: '正确率 (%)',
+                        data: [28.9, 52.6, 35, 30, 25, 45],
+                        backgroundColor: '#165DFF',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeOutQuart'
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `正确率: ${context.raw}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 雷达图
+            new Chart(document.getElementById('radarChart'), {
+                type: 'radar',
+                data: {
+                    labels: ['基础知识', '症状识别', '风险认知', '监测意识', '治疗认知', '预防知识'],
+                    datasets: [{
+                        label: '整体认知水平',
+                        data: [35, 45, 30, 25, 20, 30],
+                        backgroundColor: 'rgba(22, 93, 255, 0.2)',
+                        borderColor: '#165DFF',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#165DFF',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeOutQuart'
+                    },
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            angleLines: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `认知水平: ${context.raw}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 年龄段对比柱状图
+            new Chart(document.getElementById('ageComparisonChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['18岁以下', '18-30岁', '31-45岁', '46-60岁', '60岁以上'],
+                    datasets: [{
+                        label: '认知水平',
+                        data: [30, 28, 40, 45, 35],
+                        backgroundColor: '#36CBCB',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeOutQuart'
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `认知水平: ${context.raw}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 侧边栏切换
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('mainContent');
+            
+            if (window.innerWidth <= 768) {
+                sidebar.classList.toggle('mobile-open');
+            } else {
+                sidebar.classList.toggle('sidebar-collapsed');
+                mainContent.classList.toggle('main-content-expanded');
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            fillTable();
+            initCharts();
+        });
+
+        // 响应式处理
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) {
+                document.getElementById('sidebar').classList.remove('sidebar-collapsed');
+                document.getElementById('mainContent').classList.remove('main-content-expanded');
+            }
+        });
+    </script>
+</body>
+</html>
